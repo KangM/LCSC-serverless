@@ -2,6 +2,7 @@
  * components/ui.tsx — 轻量基础 UI 组件（Tailwind v4，无第三方依赖）
  */
 import { type ReactNode } from 'react'
+import { pageNumbers } from '@/lib/pagination'
 
 export function cn(...classes: Array<string | false | null | undefined>): string {
   return classes.filter(Boolean).join(' ')
@@ -178,16 +179,40 @@ export function Pagination({
   onPageChange: (page: number) => void
 }) {
   if (totalPages <= 1) return null
+  const items = pageNumbers(page, totalPages)
   return (
-    <div className="flex items-center justify-center gap-2 pt-4 text-sm">
+    <div className="flex flex-wrap items-center justify-center gap-1.5 pt-4 text-sm">
+      <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => onPageChange(1)}>
+        首页
+      </Button>
       <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
         上一页
       </Button>
-      <span className="text-neutral-500">
-        {page} / {totalPages}
-      </span>
+      {items.map((item, i) =>
+        item === 'ellipsis' ? (
+          <span key={`e${i}`} className="px-1 text-neutral-400">…</span>
+        ) : (
+          <button
+            key={item}
+            type="button"
+            onClick={() => item !== page && onPageChange(item)}
+            aria-current={item === page ? 'page' : undefined}
+            aria-label={`第 ${item} 页`}
+            className={
+              item === page
+                ? 'min-w-8 rounded-lg bg-blue-600 px-2 py-1.5 text-xs font-medium text-white'
+                : 'min-w-8 rounded-lg border border-neutral-300 bg-white px-2 py-1.5 text-xs text-neutral-700 transition hover:bg-neutral-50'
+            }
+          >
+            {item}
+          </button>
+        ),
+      )}
       <Button variant="secondary" size="sm" disabled={page >= totalPages} onClick={() => onPageChange(page + 1)}>
         下一页
+      </Button>
+      <Button variant="secondary" size="sm" disabled={page >= totalPages} onClick={() => onPageChange(totalPages)}>
+        末页
       </Button>
     </div>
   )
