@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button, Input, Modal } from './ui'
+import { ImageHoverZoom } from './ImageHoverZoom'
 import type { ComponentDetail } from '@/lib/lcsc'
 
 /**
@@ -11,12 +12,10 @@ import type { ComponentDetail } from '@/lib/lcsc'
  * 滚动到底部自动加载下一页（无限滚动）。
  */
 export function SearchResultsModal({
-  open,
   keyword: initialKeyword,
   onClose,
   onPicked,
 }: {
-  open: boolean
   keyword: string
   onClose: () => void
   onPicked: (partNumber: string) => void
@@ -55,19 +54,13 @@ export function SearchResultsModal({
     }
   }, [])
 
-  // 打开窗口时自动搜索第 1 页
+  // 组件条件挂载：每次打开都是新实例，state 已是初始值，这里只触发首屏搜索
   useEffect(() => {
-    if (open) {
-      setKeyword(initialKeyword)
-      setSearchTerm(initialKeyword)
-      setItems([])
-      setInStockSet(new Set())
-      setPage(1)
-      setTotalPages(0)
-      setError('')
-      if (initialKeyword.trim()) void search(initialKeyword, 1)
-    }
-  }, [open, initialKeyword, search])
+    if (!initialKeyword.trim()) return
+    // 推到微任务，避免在 effect 同步阶段直接触发 search 内的 setState
+    const id = setTimeout(() => void search(initialKeyword, 1), 0)
+    return () => clearTimeout(id)
+  }, [initialKeyword, search])
 
   function onScroll() {
     const el = listRef.current
@@ -85,7 +78,7 @@ export function SearchResultsModal({
   }
 
   return (
-    <Modal open={open} title="立创搜索结果" onClose={onClose} wide>
+    <Modal open title="立创搜索结果" onClose={onClose} wide>
       <div className="space-y-3">
         {/* 关键词（可修改重搜） */}
         <div className="flex gap-2">
@@ -116,13 +109,10 @@ export function SearchResultsModal({
                 <div className="flex items-start gap-3 p-2.5">
                   <span className="mt-1 w-7 shrink-0 text-center text-sm text-neutral-400">{idx + 1}</span>
                   {c.imageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                    <ImageHoverZoom
                       src={c.imageUrl}
                       alt={c.partNumber}
                       className="h-16 w-16 shrink-0 rounded border border-neutral-100 bg-white object-contain"
-                      referrerPolicy="no-referrer"
-                      loading="lazy"
                     />
                   ) : (
                     <div className="h-16 w-16 shrink-0 rounded bg-neutral-100" />

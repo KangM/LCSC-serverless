@@ -322,17 +322,18 @@ export function InboundModal({
         </div>
       )}
 
-      {/* 独立搜索结果窗口（无限滚动） */}
-      <SearchResultsModal
-        open={searchOpen}
-        keyword={keyword}
-        onClose={() => setSearchOpen(false)}
-        onPicked={(pn) => {
-          setSearchOpen(false)
-          setKeyword(pn)
-          void lookup(pn)
-        }}
-      />
+      {/* 独立搜索结果窗口（无限滚动）：条件挂载，每次打开都是干净实例 */}
+      {searchOpen && (
+        <SearchResultsModal
+          keyword={keyword}
+          onClose={() => setSearchOpen(false)}
+          onPicked={(pn) => {
+            setSearchOpen(false)
+            setKeyword(pn)
+            void lookup(pn)
+          }}
+        />
+      )}
       {/* 只在打开时挂载：每次打开都是干净实例，也避免 SSR 阶段探测摄像头环境 */}
       {qrOpen && (
         <QrScanModal open onClose={() => setQrOpen(false)} onDecoded={handleQrDecoded} />
